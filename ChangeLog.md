@@ -1,12 +1,10 @@
-# 12.3.0 - TBD
+# 13.0.0 - TBD
 
 - Replaced Dragonbox and Dragon4 with [Żmij](https://github.com/vitaut/zmij)
   for all floating-point formatting, including the shortest, fixed-precision,
   hexadecimal and compile-time (`constexpr`) modes
   (https://github.com/fmtlib/fmt/issues/4518). Floating-point values without
-  format specifiers are now written into a buffer 2–2.4 times faster. The
-  Dragonbox symbols used by earlier 12.x headers are kept in the compiled
-  library for ABI compatibility.
+  format specifiers are now written into a buffer 2–2.4 times faster.
 
 - Added `fmt/enum.h` with experimental annotations that control enum formatting
   using C++26 reflection. `fmt::as_identifiers` formats an enum as the
@@ -87,6 +85,13 @@
 
 - Removed the experimental `fmt::path` class
   (https://github.com/fmtlib/fmt/pull/4953). Thanks @ilazaric.
+
+- Removed deprecated APIs: the `vformat_to` overload for character arrays
+  (use `vformat_to_n`), the implicit conversion of `fmt::format_string` to
+  `fmt::string_view` (use `get()`) and `FMT_DEPRECATED_HEAVY_CORE` (include
+  `fmt/format.h` to use `fmt::format`).
+
+- Changed `fmt::vformat_to` to take the output iterator by value.
 
 - Made `FMT_OPTIMIZE_SIZE` default to 1 when optimizing for size with `-Os` or
   `-Oz`.
