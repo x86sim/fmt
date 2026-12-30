@@ -114,18 +114,24 @@ FMT_EXPORT template <typename Context> class dynamic_format_arg_store {
   }
 
   template <typename T> void emplace_arg(const named_arg<T, char_type>& arg) {
-    if (named_info_.empty())
-      data_.insert(data_.begin(), basic_format_arg<Context>(nullptr, 0));
     data_.emplace_back(detail::unwrap(arg.value));
     auto pop_one = [](std::vector<basic_format_arg<Context>>* data) {
       data->pop_back();
     };
     std::unique_ptr<std::vector<basic_format_arg<Context>>, decltype(pop_one)>
         guard{&data_, pop_one};
+    if (named_info_.empty()) {
+      // Reserve first so that push_back can't throw after the header is added.
+      named_info_.reserve(1);
+      data_.insert(data_.begin(), basic_format_arg<Context>(nullptr, 0));
+    }
     named_info_.push_back({arg.name, static_cast<int>(data_.size() - 2u)});
     data_[0] = {named_info_.data(), named_info_.size()};
     guard.release();
   }
+
+  template <typename T> static auto is_null(const T&) -> bool { return false; }
+  template <typename T> static auto is_null(T* p) -> bool { return !p; }
 
  public:
   constexpr dynamic_format_arg_store() = default;
@@ -151,10 +157,11 @@ FMT_EXPORT template <typename Context> class dynamic_format_arg_store {
    *     std::string result = fmt::vformat("{} and {} and {}", store);
    */
   template <typename T> void push_back(const T& arg) {
-    if FMT_CONSTEXPR20 (need_copy<T>::value)
-      emplace_arg(dynamic_args_.push<stored_t<T>>(arg));
-    else
-      emplace_arg(detail::unwrap(arg));
+    if FMT_CONSTEXPR20 (need_copy<T>::value) {
+      if (!is_null(arg))
+        return emplace_arg(dynamic_args_.push<stored_t<T>>(arg));
+    }
+    emplace_arg(detail::unwrap(arg));
   }
 
   /**
@@ -186,11 +193,12 @@ FMT_EXPORT template <typename Context> class dynamic_format_arg_store {
     const char_type* arg_name =
         dynamic_args_.push<std::basic_string<char_type>>(arg.name).c_str();
     if FMT_CONSTEXPR20 (need_copy<T>::value) {
-      emplace_arg(
-          fmt::arg(arg_name, dynamic_args_.push<stored_t<T>>(arg.value)));
-    } else {
-      emplace_arg(fmt::arg(arg_name, arg.value));
+      if (!is_null(arg.value)) {
+        return emplace_arg(
+            fmt::arg(arg_name, dynamic_args_.push<stored_t<T>>(arg.value)));
+      }
     }
+    emplace_arg(fmt::arg(arg_name, arg.value));
   }
 
   /// Erase all elements from the store.
