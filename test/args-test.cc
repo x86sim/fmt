@@ -9,7 +9,7 @@
 
 #include <memory>
 
-#include "gtest/gtest.h"
+#include "gtest-extra.h"
 
 TEST(args_test, basic) {
   fmt::dynamic_format_arg_store<fmt::format_context> store;
@@ -145,15 +145,11 @@ TEST(args_test, reserve) {
   store.reserve(2, 1);
   store.push_back(1.5f);
   store.push_back(fmt::arg("a", 42));
-  auto result = fmt::vformat("{} and {a}", store);
-  EXPECT_EQ("1.5 and 42", result);
-}
+  EXPECT_EQ(fmt::vformat("{} and {a}", store), "1.5 and 42");
 
-TEST(args_test, reserve_after_named_arg) {
-  fmt::dynamic_format_arg_store<fmt::format_context> store;
-  store.push_back(fmt::arg("a", 42));
+  // Growing named argument storage must not leave a dangling pointer to it.
   store.reserve(10, 10);
-  EXPECT_EQ(fmt::vformat("{a}", store), "42");
+  EXPECT_EQ(fmt::vformat("{} and {a}", store), "1.5 and 42");
 }
 
 struct copy_throwable {
@@ -214,4 +210,16 @@ TEST(args_test, named_arg_count) {
   EXPECT_EQ(store.size(), 1);
   EXPECT_EQ(fmt::vformat("{0}", store), "42");
   EXPECT_THROW(fmt::vformat("{1}", store), fmt::format_error);
+}
+
+TEST(args_test, null_string) {
+  fmt::dynamic_format_arg_store<fmt::format_context> store;
+  char* null_str = nullptr;
+  store.push_back(null_str);
+  store.push_back(fmt::arg("a", null_str));
+  EXPECT_EQ(fmt::vformat("{0:p} {a:p}", store), "0x0 0x0");
+  EXPECT_THROW_MSG((void)fmt::vformat("{0}", store), fmt::format_error,
+                   "string pointer is null");
+  EXPECT_THROW_MSG((void)fmt::vformat("{a}", store), fmt::format_error,
+                   "string pointer is null");
 }

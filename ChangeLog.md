@@ -93,6 +93,13 @@
 
 - Changed `fmt::vformat_to` to take the output iterator by value.
 
+- Clarified that a default-constructed `formatter` must be equivalent to one
+  that has parsed an empty format specification, so `parse` may be omitted
+  when the specification is absent or empty, as `fmt::join` of tuples already
+  did. Default state set up in `parse` should be moved to a constructor or
+  default member initializers. This fixes formatting of nested ranges in
+  `fmt::join` of tuples (https://github.com/fmtlib/fmt/pull/5085).
+
 - Made `FMT_OPTIMIZE_SIZE` default to 1 when optimizing for size with `-Os` or
   `-Oz`.
 
@@ -220,8 +227,8 @@
     being rejected (https://github.com/fmtlib/fmt/pull/5062,
     https://github.com/fmtlib/fmt/pull/5074)
 
-  Thanks @upadhyay74aman, @mayankjaiswal12, @NotAFlightRisk, @fhgffy, @yxshee,
-  @ethanstoner, @yss25 and @ahengLLL.
+  Thanks @upadhyay74aman, @mayankjaiswal12, @NotAFlightRisk, @fhgffy, @yss25
+  and @ahengLLL.
 
 - Fixed issues in `fmt::printf` to match C `printf`:
 
@@ -401,8 +408,8 @@
   https://github.com/fmtlib/fmt/pull/4969,
   https://github.com/fmtlib/fmt/issues/5031,
   https://github.com/fmtlib/fmt/pull/5032).
-  Thanks @hexonal, @TheNonConformist, @ethanstoner, @tiagomacarios,
-  @mishmish-dev and @BillWGong.
+  Thanks @hexonal, @TheNonConformist, @tiagomacarios, @mishmish-dev and
+  @BillWGong.
 
 # 12.2.1 - 2026-11-07
 

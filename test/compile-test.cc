@@ -10,6 +10,7 @@
 #include <array>
 #include <iterator>
 #include <list>
+#include <locale>
 #include <map>
 #include <type_traits>
 #include <vector>
@@ -204,6 +205,19 @@ TEST(compile_test, format_to) {
   EXPECT_STREQ("2a", buf);
 }
 
+TEST(compile_test, format_to_localized_double) {
+  struct comma_grouping : std::numpunct<char> {
+   protected:
+    auto do_grouping() const -> std::string override { return "\03"; }
+  };
+  auto loc_old =
+      std::locale::global(std::locale(std::locale(), new comma_grouping()));
+  char buf[16];
+  auto end = fmt::format_to(buf, FMT_COMPILE("{:L}"), 1234.5);
+  std::locale::global(loc_old);
+  EXPECT_EQ("1,234.5", std::string(buf, end));
+}
+
 TEST(compile_test, format_variant) {
 #  ifdef __cpp_lib_variant
   char buffer[100];
@@ -360,6 +374,12 @@ TEST(compile_test, text_and_arg) {
   EXPECT_EQ("0x0!", fmt::format(FMT_COMPILE("{}!"), nullptr));
   const char* null = nullptr;
   EXPECT_THROW((void)fmt::format(FMT_COMPILE("{}!"), null), fmt::format_error);
+  char* mutable_null = nullptr;
+  EXPECT_THROW((void)fmt::format(FMT_COMPILE("{}"), mutable_null),
+               fmt::format_error);
+  EXPECT_THROW(
+      (void)fmt::format(FMT_COMPILE("{x}"), fmt::arg("x", mutable_null)),
+      fmt::format_error);
 }
 
 TEST(compile_test, unknown_format_fallback) {
